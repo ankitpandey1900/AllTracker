@@ -140,7 +140,7 @@ export async function generateShareCard(): Promise<void> {
 
       <!-- Hours: the number that matters -->
       <div style="position:relative; margin-top:20px;">
-        <div style="font-size:14px; color:${DUST};">Total study hours</div>
+        <div style="font-size:14px; color:${DUST};">Total focus hours</div>
         <div style="display:flex; align-items:baseline; gap:10px; margin-top:4px;">
           <span style="font-size:96px; font-weight:700; line-height:0.9; color:${AMBER}; letter-spacing:-0.02em; font-variant-numeric:tabular-nums;">${totalHours.toLocaleString('en-IN', { maximumFractionDigits: 1, minimumFractionDigits: totalHours < 100 ? 1 : 0 })}</span>
           <span style="font-size:22px; font-weight:600; color:${DUST};">hours</span>
