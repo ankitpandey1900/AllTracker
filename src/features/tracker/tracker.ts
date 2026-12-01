@@ -1,6 +1,6 @@
 // Logic for the main Tracker table - handling study hours, topics, and problem counts.
 
-import { appState, getAllHourColumnLabels, getPhase, getColumnsForDay } from '@/state/app-state';
+import { appState, getAllHourColumnLabels, getPhase, getColumnsForDay, getPhaseDayNumber } from '@/state/app-state';
 import { NUMBER_FIELD_MAP } from '@/config/constants';
 import { formatDate, formatDateCompact, formatDuration, getLocalIsoDate } from '@/utils/date.utils';
 import { showToast } from '@/utils/dom.utils';
@@ -109,7 +109,12 @@ export function generateTable(resetPagination = false): void {
       let matches = true;
 
       if (currentSearchTerm) {
-        const dayMatch = dayData.day.toString().includes(currentSearchTerm) || `d-${dayData.day}`.includes(currentSearchTerm);
+        const phaseDay = getPhaseDayNumber(dayData.date, dayData.day);
+        const dayMatch =
+          phaseDay.toString().includes(currentSearchTerm) ||
+          `d-${phaseDay}`.includes(currentSearchTerm) ||
+          dayData.day.toString().includes(currentSearchTerm) ||
+          `d-${dayData.day}`.includes(currentSearchTerm);
         const dateMatch = formatDate(new Date(dayData.date)).toLowerCase().includes(currentSearchTerm);
         const topicsMatch = (dayData.topics || '').toLowerCase().includes(currentSearchTerm);
         const projectMatch = (dayData.project || '').toLowerCase().includes(currentSearchTerm);
@@ -133,6 +138,11 @@ export function generateTable(resetPagination = false): void {
   // Dynamically set headers based on the newest row visible in the table
   const topDayIndex = paginatedData.length > 0 ? paginatedData[0].day : 1;
   const topLabels = getAllHourColumnLabels(topDayIndex);
+  const getPhaseKeyForDate = (dateStr: string, labelsStr: string): string => {
+    const dateOnly = dateStr.split('T')[0];
+    const range = appState.settings.customRanges?.find(r => dateOnly >= r.startDate && dateOnly <= r.endDate);
+    return range ? `${range.id || ''}:${range.startDate}:${range.endDate}` : `unphased:${labelsStr}`;
+  };
 
   const theadRow = document.querySelector('#trackerTable thead tr');
   if (theadRow) {
@@ -153,6 +163,7 @@ export function generateTable(resetPagination = false): void {
   // Build rows
   let html = '';
   let currentLabelsStr = topLabels.join(',');
+  let currentPhaseKey = paginatedData.length > 0 ? getPhaseKeyForDate(paginatedData[0].date, currentLabelsStr) : currentLabelsStr;
 
   paginatedData.forEach((day) => {
     const phase = getPhase(day.day);
@@ -160,10 +171,12 @@ export function generateTable(resetPagination = false): void {
     const editable = isRowEditable(day.date);
     const dayLabels = getAllHourColumnLabels(day.day);
     const dayLabelsStr = dayLabels.join(',');
+    const dayPhaseKey = getPhaseKeyForDate(day.date, dayLabelsStr);
 
-    // Inject a sub-header if the category structure changed
-    if (dayLabelsStr !== currentLabelsStr) {
+    // Inject a sub-header when entering a different phase or category structure
+    if (dayLabelsStr !== currentLabelsStr || dayPhaseKey !== currentPhaseKey) {
       currentLabelsStr = dayLabelsStr;
+      currentPhaseKey = dayPhaseKey;
 
       // Determine the name of the phase we just entered (going backwards in time)
       const dayDateOnly = day.date.split('T')[0];
@@ -199,10 +212,12 @@ export function generateTable(resetPagination = false): void {
     if (isToday) rowClass += ' today';
     if (!editable) rowClass += ' locked-row';
 
+    const phaseDay = getPhaseDayNumber(day.date, day.day);
+
     html += `
       <tr class="${rowClass}" data-day="${day.originalIdx}">
         <td class="timeline-cell">
-          <div class="day-num">D-${day.day}</div>
+          <div class="day-num">D-${phaseDay}</div>
           <div class="date-sub">${formatDateCompact(new Date(day.date))}</div>
           ${day.restDay
         ? (editable

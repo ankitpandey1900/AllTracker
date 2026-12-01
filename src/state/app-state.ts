@@ -421,6 +421,36 @@ export function getAllHourColumnLabels(day: number): string[] {
   return cols.map((c) => c.name);
 }
 
+/**
+ * Returns the 1-based day number relative to the Study Phase containing `dateStr`.
+ * Each phase restarts at Day 1 on its configured `startDate`. Falls back to
+ * `fallbackDay` when no custom phase matches the date.
+ */
+export function getPhaseDayNumber(dateStr: string, fallbackDay: number = 1): number {
+  const dateOnly = (dateStr || '').split('T')[0];
+  const ranges = appState.settings.customRanges;
+  if (!dateOnly || !Array.isArray(ranges) || ranges.length === 0) {
+    return fallbackDay;
+  }
+
+  const matchingRange = ranges.find(
+    (r) => r.startDate && r.endDate && dateOnly >= r.startDate && dateOnly <= r.endDate
+  );
+  if (!matchingRange) {
+    return fallbackDay;
+  }
+
+  const [sy, sm, sd] = matchingRange.startDate.split('-').map(Number);
+  const [dy, dm, dd] = dateOnly.split('-').map(Number);
+  if (!sy || !sm || !sd || !dy || !dm || !dd) {
+    return fallbackDay;
+  }
+
+  const startUtc = Date.UTC(sy, sm - 1, sd);
+  const dayUtc = Date.UTC(dy, dm - 1, dd);
+  return Math.max(1, Math.round((dayUtc - startUtc) / 86400000) + 1);
+}
+
 // --- Building the Calendar ---
 
 /** Generates an array of Date objects from startDate to endDate */

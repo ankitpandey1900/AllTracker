@@ -5,7 +5,7 @@
  * UI rendering is delegated to dashboard.renderers.ts and session-history.ts.
  */
 
-import { appState, ensureTimelineIntegrity } from '@/state/app-state';
+import { appState, ensureTimelineIntegrity, getPhaseDayNumber } from '@/state/app-state';
 import { formatDate, getLocalIsoDate, formatDuration } from '@/utils/date.utils';
 import { setTxt } from '@/utils/dom.utils';
 import { renderIntelligenceBriefing } from '@/features/intelligence/intelligence';
@@ -120,8 +120,9 @@ export function updateDashboard(): void {
   if (levelBadge) levelBadge.textContent = `LVL ${xpData.level}`;
 
   // Update Bento Cards
-  setTxt('currentDay', `DAY ${today.day}`);
-  setTxt('heroDayMirror', today.day);
+  const todayPhaseDay = getPhaseDayNumber(today.date, today.day);
+  setTxt('currentDay', `DAY ${todayPhaseDay}`);
+  setTxt('heroDayMirror', todayPhaseDay);
   setTxt('heroStartDateMirror', `Started ${formatDate(appState.startDate)}`);
   document.querySelectorAll('.hero-total-days').forEach(el => {
     el.textContent = appState.totalDays.toString();
